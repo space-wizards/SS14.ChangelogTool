@@ -13,7 +13,7 @@ public interface IPullRequestParserService
     /// Parse PR bodies and extract relevant changelog data as entries grouped by changelog category they are related.
     /// </summary>
     Dictionary<string, List<ChangelogEntry>> ExtractChangelogEntries(
-        IEnumerable<GenericPullRequest> pullRequests,
+        IEnumerable<PullRequestInfo> pullRequests,
         List<string>? extraCategories = null
     );
 }

@@ -23,13 +23,13 @@ public class GenericPullRequestServiceTests
     private const string Repo = "space-wizards/space-station-14";
     private const string SinceSha = "base-sha";
 
-    private readonly INetworkGitRepositoryClient _client;
+    private readonly IRemoteGitRepositoryClient _client;
     private readonly ILocalGitRepository _repository;
     private readonly GenericPullRequestService _cut;
 
     public GenericPullRequestServiceTests()
     {
-        _client = Substitute.For<INetworkGitRepositoryClient>();
+        _client = Substitute.For<IRemoteGitRepositoryClient>();
         _repository = Substitute.For<ILocalGitRepository>();
 
         _client.GetPullRequests(Arg.Any<string>(), Arg.Any<IReadOnlyCollection<int>>())
@@ -108,8 +108,8 @@ public class GenericPullRequestServiceTests
         Assert.Contains(2, diff.PullRequests.Select(x => x.Number));
     }
 
-    private static GenericPullRequest PullRequestFactory(int pullRequestNumber)
+    private static PullRequestInfo PullRequestFactory(int pullRequestNumber)
     {
-        return new GenericPullRequest(true, "some-buddy", new GenericUser("sm1"), new DateTimeOffset(), new GenericPullRequestBase("ref"), pullRequestNumber, "some-url");
+        return new PullRequestInfo(true, "some-buddy", new UserInfo("sm1"), new DateTimeOffset(), new GitRefInfo("ref"), pullRequestNumber, "some-url");
     }
 }

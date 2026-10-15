@@ -1,4 +1,3 @@
-using LibGit2Sharp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -43,9 +42,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [
-                         new GenericPullRequest(
+                         new PullRequestInfo(
                              Merged: true,
                              """
                              Adds the cool feature!
@@ -53,9 +52,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              :cl:
                              - add: Integration test feature
                              """,
-                             new GenericUser("TestUser"),
+                             new UserInfo("TestUser"),
                              new DateTimeOffset(new DateTime(2022,12,5,12,3,5), TimeSpan.Zero),
-                             new GenericPullRequestBase("master"),
+                             new GitRefInfo("master"),
                              Number: 42,
                              "https://example.com/pr/42"
                          )
@@ -132,9 +131,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(fixedSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [
-                         new GenericPullRequest(
+                         new PullRequestInfo(
                              Merged: true,
                              """
                              Adds the cool feature!
@@ -142,9 +141,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              :cl:
                              - add: Integration test feature
                              """,
-                             new GenericUser("TestUser"),
+                             new UserInfo("TestUser"),
                              new DateTimeOffset(new DateTime(2022,12,5,12,3,5), TimeSpan.Zero),
-                             new GenericPullRequestBase("master"),
+                             new GitRefInfo("master"),
                              Number: 42,
                              "https://example.com/pr/42"
                          )
@@ -215,13 +214,13 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [
-                         new GenericPullRequest(true,
+                         new PullRequestInfo(true,
                              ":cl: \n- add: Fresh new entry",
-                             new GenericUser("NewUser"),
+                             new UserInfo("NewUser"),
                              new DateTimeOffset(new DateTime(2022,12,5,12,3,5), TimeSpan.Zero),
-                             new GenericPullRequestBase("master"),
+                             new GitRefInfo("master"),
                              999,
                              "https://example.com/pr/999")
                      ],
@@ -312,9 +311,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [
-                         new GenericPullRequest(
+                         new PullRequestInfo(
                              Merged: true,
                              """
                              Multi-category PR!
@@ -326,9 +325,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              maps:
                              - tweak: Tweaked map
                              """,
-                             new GenericUser("CategoryUser"),
+                             new UserInfo("CategoryUser"),
                              new DateTimeOffset(new DateTime(2024,1,15,8,0,0), TimeSpan.Zero),
-                             new GenericPullRequestBase("master"),
+                             new GitRefInfo("master"),
                              Number: 200,
                              "https://example.com/pr/200"
                          )
@@ -415,17 +414,17 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [
-                         new GenericPullRequest(
+                         new PullRequestInfo(
                              Merged: true,
                              """
                              This PR has no changelog header at all.
                              Just some regular description.
                              """,
-                             new GenericUser("NoClUser"),
+                             new UserInfo("NoClUser"),
                              new DateTimeOffset(new DateTime(2023,3,10,14,0,0), TimeSpan.Zero),
-                             new GenericPullRequestBase("master"),
+                             new GitRefInfo("master"),
                              Number: 101,
                              "https://example.com/pr/101"
                          )
@@ -473,9 +472,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [
-                         new GenericPullRequest(
+                         new PullRequestInfo(
                              Merged: true,
                              """
                              Big update with many changes!
@@ -486,9 +485,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              - tweak: Tweaked some values
                              - remove: Removed old thing
                              """,
-                             new GenericUser("MultiChangeUser"),
+                             new UserInfo("MultiChangeUser"),
                              new DateTimeOffset(new DateTime(2023,8,20,9,30,0), TimeSpan.Zero),
-                             new GenericPullRequestBase("master"),
+                             new GitRefInfo("master"),
                              Number: 150,
                              "https://example.com/pr/150"
                          )
@@ -535,9 +534,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [
-                         new GenericPullRequest(
+                         new PullRequestInfo(
                              Merged: true,
                              """
                              Big update with many changes!
@@ -548,9 +547,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              - tweak: Tweaked some values
                              - remove: Removed old thing
                              """,
-                             new GenericUser("MultiChangeUser"),
+                             new UserInfo("MultiChangeUser"),
                              new DateTimeOffset(new DateTime(2023,8,20,9,30,0), TimeSpan.Zero),
-                             new GenericPullRequestBase("master"),
+                             new GitRefInfo("master"),
                              Number: 150,
                              "https://example.com/pr/150"
                          )
@@ -586,7 +585,7 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [],
                      [42915, 42696]
                  ));
@@ -623,7 +622,7 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(lastChangeSha)
-                 .Returns(new GenericDiff(
+                 .Returns(new GitDiffInfo(
                      [],
                      [42915, 42696]
                  ));
@@ -662,9 +661,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(Arg.Any<string>())
-            .Returns(new GenericDiff(
+            .Returns(new GitDiffInfo(
                 [
-                    new GenericPullRequest(
+                    new PullRequestInfo(
                         Merged: true,
                         """
                         A PR with a cool changelog!
@@ -672,9 +671,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                         :cl:
                         - add: Dump diff entry
                         """,
-                        new GenericUser("TestUser"),
+                        new UserInfo("TestUser"),
                         new DateTimeOffset(new DateTime(2023,6,1,10,0,0), TimeSpan.Zero),
-                        new GenericPullRequestBase("master"),
+                        new GitRefInfo("master"),
                         Number: 99,
                         "https://example.com/pr/99"
                     )
@@ -717,9 +716,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         services.RemoveAll<IPullRequestService>();
         var ghService = Substitute.For<IPullRequestService>();
         ghService.GetDiff(Arg.Any<string>())
-            .Returns(new GenericDiff(
+            .Returns(new GitDiffInfo(
                 [
-                    new GenericPullRequest(
+                    new PullRequestInfo(
                         Merged: true,
                         """
                         PR with main and admin changes
@@ -729,9 +728,9 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                         admin:
                         - fix: Admin category entry
                         """,
-                        new GenericUser("ExcludeTestUser"),
+                        new UserInfo("ExcludeTestUser"),
                         new DateTimeOffset(new DateTime(2024,5,1,12,0,0), TimeSpan.Zero),
-                        new GenericPullRequestBase("master"),
+                        new GitRefInfo("master"),
                         Number: 300,
                         "https://example.com/pr/300"
                     )

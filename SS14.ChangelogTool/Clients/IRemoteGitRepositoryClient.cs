@@ -3,16 +3,16 @@
 namespace SS14.ChangelogTool.Clients;
 
 /// <summary>
-/// Wrapper for extracting GitHub data through GraphQL API.
+/// Wrapper for extracting git data through API. For GitHub it will be using GraphQL API.
 /// </summary>
-public interface INetworkGitRepositoryClient
+public interface IRemoteGitRepositoryClient
 {
     /// <summary>
     /// Extracts pull requests that have merge date greater, then provided date.
     /// </summary>
     /// <param name="repo">Repo to inspect, includes both repository name and owner, as '{owner}\{repo}'.</param>
     /// <param name="pullRequestNumbers">List of pull request numbers that we should retrieve.</param>
-    Task<IReadOnlyCollection<GenericPullRequest>> GetPullRequests(string repo, IReadOnlyCollection<int> pullRequestNumbers);
+    Task<IReadOnlyCollection<PullRequestInfo>> GetPullRequests(string repo, IReadOnlyCollection<int> pullRequestNumbers);
 
     /// <summary>
     /// Returns the set of sha which introduced by the specified <paramref name="repo"/>.

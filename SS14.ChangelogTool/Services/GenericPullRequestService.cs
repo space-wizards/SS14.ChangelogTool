@@ -11,7 +11,7 @@ namespace SS14.ChangelogTool.Services;
 
 /// <inheritdoc/>
 public partial class GenericPullRequestService(
-    INetworkGitRepositoryClient networkRepositoryClient,
+    IRemoteGitRepositoryClient remoteRepositoryClient,
     ILocalGitRepository repository,
     IOptions<ChangelogToolOptions> options,
     ILogger<GenericPullRequestService> logger
@@ -39,7 +39,7 @@ public partial class GenericPullRequestService(
     private static partial Regex AnyNumberRegex();
 
     /// <inheritdoc/>
-    public async Task<GenericDiff> GetDiff(string sinceSha)
+    public async Task<GitDiffInfo> GetDiff(string sinceSha)
     {
         var repo = _options.Repo;
         // we first get list of commits since provided point til HEAD
@@ -83,11 +83,11 @@ public partial class GenericPullRequestService(
             sinceSha
         );
 
-        var pullRequests = await networkRepositoryClient.GetPullRequests(repo, pullRequestNumbers);
+        var pullRequests = await remoteRepositoryClient.GetPullRequests(repo, pullRequestNumbers);
         pullRequests = pullRequests.OrderBy(item => item.MergedAt)
                                    .ToList();
 
-        return new GenericDiff(pullRequests, revertedPullRequestNumbers);
+        return new GitDiffInfo(pullRequests, revertedPullRequestNumbers);
     }
 
     private PrNumberAndRevertInfo? ExtractPullRequestNumbers(CommitBriefInfo commit)
@@ -140,7 +140,7 @@ public partial class GenericPullRequestService(
 
         var shaAndPrNumber = commitsSinceSha.Select(x => (x.Commit.Sha, x.PrNum.Number))
                                             .ToArray();
-        var onlyFromCurrentRepo = await networkRepositoryClient.GetCommitsIntroducedByRepo(shaAndPrNumber, repo);
+        var onlyFromCurrentRepo = await remoteRepositoryClient.GetCommitsIntroducedByRepo(shaAndPrNumber, repo);
 
         return commitsSinceSha.Where(x => onlyFromCurrentRepo.Contains(x.Commit.Sha))
                               .ToArray();

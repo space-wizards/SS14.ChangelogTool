@@ -4,5 +4,5 @@ namespace SS14.ChangelogTool.Models.GitHub;
 
 public sealed class GitHubPullRequestsResponse
 {
-    public Dictionary<string, GenericPullRequest?> Repository { get; set; } = [];
+    public Dictionary<string, PullRequestInfo?> Repository { get; set; } = [];
 }

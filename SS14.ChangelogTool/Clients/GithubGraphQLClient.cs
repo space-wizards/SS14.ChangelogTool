@@ -14,12 +14,10 @@ public class GithubGraphQLClient(
     IGraphQLClient graphQlClient, 
     IOptions<ChangelogToolOptions> options, 
     ILogger<GithubGraphQLClient> logger
-) : INetworkGitRepositoryClient
+) : IRemoteGitRepositoryClient
 {
-    public const string GithubGraphQLApiBase = "https://api.github.com/graphql";
-
     /// <inheritdoc/>
-    public async Task<IReadOnlyCollection<GenericPullRequest>> GetPullRequests(
+    public async Task<IReadOnlyCollection<PullRequestInfo>> GetPullRequests(
         string repo,
         IReadOnlyCollection<int> pullRequestNumbers
     )
@@ -27,11 +25,11 @@ public class GithubGraphQLClient(
         if (pullRequestNumbers.Count == 0)
             return [];
 
-        var (owner, repository) = GitRepositoryUtils.ExtractParts(repo);
+        var (owner, repository) = RepositoryUtils.ExtractParts(repo);
 
         var batchSize = options.Value.MaxPullRequestEntriesInGraphQLRequest;
 
-        var result = new List<GenericPullRequest>();
+        var result = new List<PullRequestInfo>();
 
         var prNumberChunk = pullRequestNumbers.Distinct()
                                               .Chunk(batchSize);
@@ -86,7 +84,7 @@ public class GithubGraphQLClient(
         if (shaAndPrNumber.Count == 0)
             return [];
 
-        var (owner, repository) = GitRepositoryUtils.ExtractParts(repo);
+        var (owner, repository) = RepositoryUtils.ExtractParts(repo);
 
         var chunkSize = options.Value.MaxCommitEntriesInGraphQLRequest;
         var chunks = shaAndPrNumber.DistinctBy(x => x.Sha)

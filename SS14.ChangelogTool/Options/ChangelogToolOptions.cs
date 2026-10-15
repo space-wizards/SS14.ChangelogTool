@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Configuration;
+using SS14.ChangelogTool.Clients;
 
 namespace SS14.ChangelogTool.Options;
 
@@ -15,19 +16,18 @@ public sealed class ChangelogToolOptions
     [ConfigurationKeyName("REPO")]
     public required string Repo { get; set; }
 
-    /// <summary>
-    /// The host of the repo. `codeberg.org` is the default option.
-    /// Currently, this only sets the API slug on the Forgejo PR provider
-    /// </summary>
+    /// <summary> The host of the repo. </summary>
     [ConfigurationKeyName("HOST")]
-    public string Host { get; set; } = "codeberg.org";
+    public string GitHost { get; set; } = "https://api.github.com";
 
     /// <summary>
-    /// Allows you to switch to different PR providers.
-    /// This allows GitHub, and Forgejo. It defaults to GitHub.
+    /// Allows you to switch to different git repository service providers, like github or forgejo providers. It defaults to GitHub.
+    /// For this to work, provider (<see cref="IRemoteGitRepositoryClient"/>) should be implemented
+    /// and registered in <see cref="Registry.RegisterDependencies"/> with the same name as this property.
+    /// If no client is found with same name - the tool will throw an exception and exit.
     /// </summary>
     [ConfigurationKeyName("PR_PROVIDER")]
-    public PullRequestProvider PrProvider { get; set; } = PullRequestProvider.GitHub;
+    public string PrProvider { get; set; } = "GitHub";
 
     /// <summary>
     /// The relative path to the changelog directory. Should probably be Resources/Changelog.
@@ -122,10 +122,4 @@ public sealed class ChangelogToolOptions
     /// </remarks>
     [ConfigurationKeyName("IS_PROCESS_ONLY_FROM_CURRENT_REPO_ENABLED")]
     public bool IsProcessOnlyFromCurrentRepoEnabled { get; set; } = true;
-}
-
-public enum PullRequestProvider
-{
-    GitHub,
-    Forgejo,
 }

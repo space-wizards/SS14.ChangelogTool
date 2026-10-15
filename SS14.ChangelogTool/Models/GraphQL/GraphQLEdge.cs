@@ -2,4 +2,4 @@
 
 namespace SS14.ChangelogTool.Models.GraphQL;
 
-public sealed record GraphQLEdge(GenericPullRequest Node);
+public sealed record GraphQLEdge(PullRequestInfo Node);

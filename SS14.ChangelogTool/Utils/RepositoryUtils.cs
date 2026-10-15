@@ -1,7 +1,10 @@
 namespace SS14.ChangelogTool.Utils;
 
-public class GitRepositoryUtils
+public static class RepositoryUtils
 {
+    /// <summary>
+    /// Splits repository name into owner and repository name parts.
+    /// </summary>
     public static (string repo, string owner) ExtractParts(string repo)
     {
         var parts = repo.Split('/', 2);

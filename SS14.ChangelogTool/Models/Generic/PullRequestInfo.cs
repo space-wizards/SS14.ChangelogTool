@@ -1,12 +1,12 @@
 ﻿namespace SS14.ChangelogTool.Models.Generic;
 
 // This can be used with GitHub directly, and Forgejo just redirects some fields to fit this standard.
-public record GenericPullRequest(
+public record PullRequestInfo(
     bool Merged,
     string? Body,
-    GenericUser? Author,
+    UserInfo? Author,
     DateTimeOffset? MergedAt,
-    GenericPullRequestBase? Base,
+    GitRefInfo? Base,
     int Number,
     string Url
 );

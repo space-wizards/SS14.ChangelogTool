@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SS14.ChangelogTool.Models;
 using SS14.ChangelogTool.Models.Generic;
-using SS14.ChangelogTool.Models.GitHub;
 using SS14.ChangelogTool.Options;
 
 namespace SS14.ChangelogTool.Tests;
@@ -28,7 +27,7 @@ public class ChangelogParseTest
                             """;
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
-        var pr = new GenericPullRequest(true,  text, new GenericUser("PJB"), time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true,  text, new UserInfo("PJB"), time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = [];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);
@@ -59,7 +58,7 @@ public class ChangelogParseTest
                             """;
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
-        var pr = new GenericPullRequest(true, text, new GenericUser("Swept"), time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true, text, new UserInfo("Swept"), time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = [];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);
@@ -87,7 +86,7 @@ public class ChangelogParseTest
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
         // GitHub returns "author: null" for PRs whose author account was deleted (User deserializes to null).
-        var pr = new GenericPullRequest(true, text, null, time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true, text, null, time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = [];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);
@@ -115,7 +114,7 @@ public class ChangelogParseTest
                             """;
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
-        var pr = new GenericPullRequest(true, text, new GenericUser("Swept"), time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true, text, new UserInfo("Swept"), time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = [];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);
@@ -137,7 +136,7 @@ public class ChangelogParseTest
             "Makes it possible to repair things with a welder.\r\n\r\n**Changelog**\r\n:cl: AJCM\r\n- add: Makes gravity generator and windows repairable with a lit welding tool \r\n\r\n";
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
-        var pr = new GenericPullRequest(true, text, new GenericUser("AJCM-Git"), time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true, text, new UserInfo("AJCM-Git"), time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = [];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);
@@ -166,7 +165,7 @@ public class ChangelogParseTest
                             """;
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
-        var pr = new GenericPullRequest(true, text, new GenericUser("Swept"), time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true, text, new UserInfo("Swept"), time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = [];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);
@@ -200,7 +199,7 @@ public class ChangelogParseTest
                             """;
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
-        var pr = new GenericPullRequest(true, text, new GenericUser("Swept"), time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true, text, new UserInfo("Swept"), time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = ["Admin"];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);
@@ -237,7 +236,7 @@ public class ChangelogParseTest
                             """;
 
         var time = new DateTimeOffset(2021, 1, 1, 1, 1, 1, TimeSpan.Zero);
-        var pr = new GenericPullRequest(true, text, new GenericUser("Swept"), time, new GenericPullRequestBase("master"), 123,
+        var pr = new PullRequestInfo(true, text, new UserInfo("Swept"), time, new GitRefInfo("master"), 123,
             "https://www.example.com");
         IReadOnlyCollection<string> extraCategories = ["Admin"];
         var parsed = Services.ChangelogParserService.ParsePrBody(pr, extraCategories);

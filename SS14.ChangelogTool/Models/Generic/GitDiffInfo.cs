@@ -7,7 +7,7 @@ namespace SS14.ChangelogTool.Models.Generic;
 /// <param name="RevertedPullRequestNumbers">
 /// PR numbers of pull requests that were reverted in the range and whose changelog entries should be removed.
 /// </param>
-public sealed record GenericDiff(
-    IReadOnlyCollection<GenericPullRequest> PullRequests,
+public sealed record GitDiffInfo(
+    IReadOnlyCollection<PullRequestInfo> PullRequests,
     IReadOnlyCollection<int> RevertedPullRequestNumbers
 );

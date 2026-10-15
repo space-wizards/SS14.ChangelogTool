@@ -13,7 +13,6 @@ using SS14.ChangelogTool.Options;
 using SS14.ChangelogTool.Services;
 using System.CommandLine;
 using System.Net;
-using System.Net.Http.Headers;
 using SS14.ChangelogTool.LocalGit;
 
 namespace SS14.ChangelogTool;
@@ -32,11 +31,6 @@ public static class Registry
 
         services.AddSingleton<IValidateOptions<ChangelogToolOptions>, ChangelogToolOptionsValidator>();
         
-        var options = configuration.Get<ChangelogToolOptions>();
-
-        if (options is null)
-            throw new KeyNotFoundException();
-
         services.AddLogging(builder =>
         {
             builder.AddSimpleConsole(options =>
@@ -48,22 +42,22 @@ public static class Registry
         });
         services.AddSingleton<IChangelogFileManager, ChangelogFileManager>();
         services.AddSingleton<IPullRequestParserService, ChangelogParserService>();
-        services.AddSingleton<IPullRequestService, GenericPullRequestService>();
+        services.AddSingleton<IPullRequestService>(sp =>
+        {
+            var opts = sp.GetRequiredService<IOptions<ChangelogToolOptions>>();
+            var remoteRepoClient = sp.GetRequiredKeyedService<IRemoteGitRepositoryClient>(opts.Value.PrProvider);
+            return new GenericPullRequestService(
+                remoteRepoClient, 
+                sp.GetRequiredService<ILocalGitRepository>(),
+                sp.GetRequiredService<IOptions<ChangelogToolOptions>>(),
+                sp.GetRequiredService<ILogger<GenericPullRequestService>>()
+            );
+        });
         services.AddSingleton<ILocalGitRepository, LocalGitRepository>();
         
         # region Pull Request Clients
         
-        switch (options.PrProvider)
-        {
-            case PullRequestProvider.GitHub:
-                services.AddSingleton<INetworkGitRepositoryClient, GithubGraphQLClient>();
-                break;
-            case PullRequestProvider.Forgejo:
-                services.AddSingleton<INetworkGitRepositoryClient, ForgejoGitRepositoryClient>();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
+        services.AddKeyedSingleton<IRemoteGitRepositoryClient, GithubGraphQLClient>("GitHub");
         
         # endregion
 
@@ -82,8 +76,8 @@ public static class Registry
         services.AddHttpClient<GraphQLHttpClient>((sp, client) =>
             {
                 client.Timeout = TimeSpan.FromSeconds(30);
-                var options = sp.GetRequiredService<IOptions<ChangelogToolOptions>>().Value;
-                client.DefaultRequestHeaders.Add("Authorization", $"Bearer {options.GithubToken}");
+                var opts = sp.GetRequiredService<IOptions<ChangelogToolOptions>>().Value;
+                client.DefaultRequestHeaders.Add("Authorization", $"Bearer {opts.GithubToken}");
             }
         ).AddGitHubRetryHandler();
 
@@ -91,7 +85,10 @@ public static class Registry
         {
             var clientFactory = sp.GetRequiredService<IHttpClientFactory>();
             var client = clientFactory.CreateClient(nameof(GraphQLHttpClient));
-            return new GraphQLHttpClient(GithubGraphQLClient.GithubGraphQLApiBase, new SystemTextJsonSerializer(), client);
+            var opts = sp.GetRequiredService<IOptions<ChangelogToolOptions>>();
+            var baseUrl = $"{opts.Value.GitHost}/graphql";
+
+            return new GraphQLHttpClient(baseUrl, new SystemTextJsonSerializer(), client);
         });
 
         #endregion
