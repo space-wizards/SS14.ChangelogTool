@@ -1,12 +1,11 @@
-using Microsoft.Extensions.Logging;
 using SS14.ChangelogTool.Models;
-using SS14.ChangelogTool.Models.GitHub;
 using System.Text.RegularExpressions;
+using SS14.ChangelogTool.Models.Generic;
 
 namespace SS14.ChangelogTool.Services;
 
 /// <inheritdoc/>
-public partial class ChangelogParserService(ILogger<ChangelogParserService> logger) : IPullRequestParserService
+public partial class ChangelogParserService() : IPullRequestParserService
 {
     [GeneratedRegex(@"^\s*(?::cl:|🆑) *([a-z0-9_\- ,&]+)?\s*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
     private static partial Regex ChangelogHeaderRegex();
@@ -22,7 +21,7 @@ public partial class ChangelogParserService(ILogger<ChangelogParserService> logg
 
     /// <inheritdoc/>
     public Dictionary<string, List<ChangelogEntry>> ExtractChangelogEntries(
-        IEnumerable<GitHubPullRequest> pullRequests,
+        IEnumerable<PullRequestInfo> pullRequests,
         List<string>? extraCategories = null
     )
     {
@@ -46,7 +45,7 @@ public partial class ChangelogParserService(ILogger<ChangelogParserService> logg
     }
 
 
-    public static Dictionary<string, ChangelogEntry> ParsePrBody(GitHubPullRequest pr, IReadOnlyCollection<string> extraCategories)
+    public static Dictionary<string, ChangelogEntry> ParsePrBody(PullRequestInfo pr, IReadOnlyCollection<string> extraCategories)
     {
         var allCategories = new HashSet<string> { Constants.MainCategory };
         allCategories.UnionWith(extraCategories);

@@ -1,4 +1,4 @@
-﻿using GraphQL.Client.Abstractions;
+using GraphQL.Client.Abstractions;
 using GraphQL.Client.Http;
 using GraphQL.Client.Serializer.SystemTextJson;
 using Microsoft.Extensions.Configuration;
@@ -30,7 +30,7 @@ public static class Registry
             .ValidateOnStart();
 
         services.AddSingleton<IValidateOptions<ChangelogToolOptions>, ChangelogToolOptionsValidator>();
-
+        
         services.AddLogging(builder =>
         {
             builder.AddSimpleConsole(options =>
@@ -42,9 +42,24 @@ public static class Registry
         });
         services.AddSingleton<IChangelogFileManager, ChangelogFileManager>();
         services.AddSingleton<IPullRequestParserService, ChangelogParserService>();
-        services.AddSingleton<IGitHubPullRequestService, GitHubPullRequestService>();
+        services.AddSingleton<IPullRequestService>(sp =>
+        {
+            var opts = sp.GetRequiredService<IOptions<ChangelogToolOptions>>();
+            var remoteRepoClient = sp.GetRequiredKeyedService<IRemoteGitRepositoryClient>(opts.Value.PrProvider);
+            return new GenericPullRequestService(
+                remoteRepoClient, 
+                sp.GetRequiredService<ILocalGitRepository>(),
+                sp.GetRequiredService<IOptions<ChangelogToolOptions>>(),
+                sp.GetRequiredService<ILogger<GenericPullRequestService>>()
+            );
+        });
         services.AddSingleton<ILocalGitRepository, LocalGitRepository>();
-        services.AddSingleton<IGithubGraphQLClient, GithubGraphQLClient>();
+        
+        # region Pull Request Clients
+        
+        services.AddKeyedSingleton<IRemoteGitRepositoryClient, GithubGraphQLClient>("GitHub");
+        
+        # endregion
 
         #region clients of different flavours
 
@@ -61,8 +76,8 @@ public static class Registry
         services.AddHttpClient<GraphQLHttpClient>((sp, client) =>
             {
                 client.Timeout = TimeSpan.FromSeconds(30);
-                var options = sp.GetRequiredService<IOptions<ChangelogToolOptions>>().Value;
-                client.DefaultRequestHeaders.Add("Authorization", $"Bearer {options.GithubToken}");
+                var opts = sp.GetRequiredService<IOptions<ChangelogToolOptions>>().Value;
+                client.DefaultRequestHeaders.Add("Authorization", $"Bearer {opts.GithubToken}");
             }
         ).AddGitHubRetryHandler();
 
@@ -70,7 +85,10 @@ public static class Registry
         {
             var clientFactory = sp.GetRequiredService<IHttpClientFactory>();
             var client = clientFactory.CreateClient(nameof(GraphQLHttpClient));
-            return new GraphQLHttpClient(GithubGraphQLClient.GithubGraphQLApiBase, new SystemTextJsonSerializer(), client);
+            var opts = sp.GetRequiredService<IOptions<ChangelogToolOptions>>();
+            var baseUrl = $"{opts.Value.GitHost}/graphql";
+
+            return new GraphQLHttpClient(baseUrl, new SystemTextJsonSerializer(), client);
         });
 
         #endregion
