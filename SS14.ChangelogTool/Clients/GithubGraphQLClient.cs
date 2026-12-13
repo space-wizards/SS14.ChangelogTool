@@ -50,6 +50,11 @@ public class GithubGraphQLClient(
                                            }
                                            number
                                            url
+                                           labels(first: 100) {
+                                             nodes {
+                                               name
+                                             }
+                                           }
                                          }
                                          """
                 )

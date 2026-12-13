@@ -57,7 +57,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              new DateTimeOffset(new DateTime(2022,12,5,12,3,5), TimeSpan.Zero),
                              new GitHubPullRequestBase("master"),
                              Number: 42,
-                             "https://example.com/pr/42"
+                             "https://example.com/pr/42", 
+                             GitHubLabels.From("test_label")
                          )
                      ],
                      []
@@ -103,6 +104,7 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                                        id: 9862
                                        time: '2022-12-05T12:03:05.0000000+00:00'
                                        url: https://example.com/pr/42
+                                       labels: []
                                      
                                      """;
         Assert.EndsWith(expectedEntry, updatedContent);
@@ -146,7 +148,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              new DateTimeOffset(new DateTime(2022,12,5,12,3,5), TimeSpan.Zero),
                              new GitHubPullRequestBase("master"),
                              Number: 42,
-                             "https://example.com/pr/42"
+                             "https://example.com/pr/42", 
+                             GitHubLabels.From("test_label")
                          )
                      ],
                      []
@@ -192,6 +195,7 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                                        id: 9862
                                        time: '2022-12-05T12:03:05.0000000+00:00'
                                        url: https://example.com/pr/42
+                                       labels: []
                                      
                                      """;
         Assert.EndsWith(expectedEntry, updatedContent);
@@ -223,7 +227,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              new DateTimeOffset(new DateTime(2022,12,5,12,3,5), TimeSpan.Zero),
                              new GitHubPullRequestBase("master"),
                              999,
-                             "https://example.com/pr/999")
+                             "https://example.com/pr/999",
+                             GitHubLabels.From("test_label"))
                      ],
                      []
                  ));
@@ -330,7 +335,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              new DateTimeOffset(new DateTime(2024,1,15,8,0,0), TimeSpan.Zero),
                              new GitHubPullRequestBase("master"),
                              Number: 200,
-                             "https://example.com/pr/200"
+                             "https://example.com/pr/200",
+                             GitHubLabels.From("test_label")
                          )
                      ],
                      []
@@ -427,7 +433,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              new DateTimeOffset(new DateTime(2023,3,10,14,0,0), TimeSpan.Zero),
                              new GitHubPullRequestBase("master"),
                              Number: 101,
-                             "https://example.com/pr/101"
+                             "https://example.com/pr/101",
+                             GitHubLabels.From("test_label")
                          )
                      ],
                      []
@@ -490,7 +497,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              new DateTimeOffset(new DateTime(2023,8,20,9,30,0), TimeSpan.Zero),
                              new GitHubPullRequestBase("master"),
                              Number: 150,
-                             "https://example.com/pr/150"
+                             "https://example.com/pr/150",
+                             GitHubLabels.From("test_label")
                          )
                      ],
                      []
@@ -552,7 +560,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                              new DateTimeOffset(new DateTime(2023,8,20,9,30,0), TimeSpan.Zero),
                              new GitHubPullRequestBase("master"),
                              Number: 150,
-                             "https://example.com/pr/150"
+                             "https://example.com/pr/150",
+                             GitHubLabels.From("test_label")
                          )
                      ],
                      []
@@ -676,7 +685,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                         new DateTimeOffset(new DateTime(2023,6,1,10,0,0), TimeSpan.Zero),
                         new GitHubPullRequestBase("master"),
                         Number: 99,
-                        "https://example.com/pr/99"
+                        "https://example.com/pr/99",
+                        GitHubLabels.From("test_label")
                     )
                 ],
                 []
@@ -733,7 +743,8 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
                         new DateTimeOffset(new DateTime(2024,5,1,12,0,0), TimeSpan.Zero),
                         new GitHubPullRequestBase("master"),
                         Number: 300,
-                        "https://example.com/pr/300"
+                        "https://example.com/pr/300",
+                        GitHubLabels.From("test_label")
                     )
                 ],
                 []
