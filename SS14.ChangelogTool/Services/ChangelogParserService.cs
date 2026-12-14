@@ -1,24 +1,17 @@
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SS14.ChangelogTool.Models;
 using SS14.ChangelogTool.Models.GitHub;
+using SS14.ChangelogTool.Options;
 using System.Text.RegularExpressions;
 
 namespace SS14.ChangelogTool.Services;
 
 /// <inheritdoc/>
-public partial class ChangelogParserService(ILogger<ChangelogParserService> logger) : IPullRequestParserService
+public class ChangelogParserService(
+    IOptions<PullRequestParsingOptions> parsingOptions
+) : IPullRequestParserService
 {
-    [GeneratedRegex(@"^\s*(?::cl:|🆑) *([a-z0-9_\- ,&]+)?\s*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
-    private static partial Regex ChangelogHeaderRegex();
-
-    [GeneratedRegex(@"^ *[*-]? *(add|remove|tweak|fix|bug|bugfix): *([^\n\r]+)\r?$", RegexOptions.IgnoreCase)]
-    private static partial Regex ChangelogEntryRegex();
-
-    [GeneratedRegex(@"^\s*([a-z]+):\s*$", RegexOptions.IgnoreCase)]
-    private static partial Regex ChangelogCategoryRegex();
-
-    [GeneratedRegex(@"(?<!\\)<!--([^>]+)(?<!\\)-->", RegexOptions.None)]
-    private static partial Regex CommentRegex();
+    private readonly PullRequestParsingOptions _options = parsingOptions.Value;
 
     /// <inheritdoc/>
     public Dictionary<string, List<ChangelogEntry>> ExtractChangelogEntries(
@@ -45,78 +38,115 @@ public partial class ChangelogParserService(ILogger<ChangelogParserService> logg
         return changesByCategory;
     }
 
-
-    public static Dictionary<string, ChangelogEntry> ParsePrBody(GitHubPullRequest pr, IReadOnlyCollection<string> extraCategories)
+    private Dictionary<string, ChangelogEntry> ParsePrBody(
+        GitHubPullRequest pr,
+        IReadOnlyCollection<string> extraCategories
+    )
     {
-        var allCategories = new HashSet<string> { Constants.MainCategory };
-        allCategories.UnionWith(extraCategories);
-
-        var body = CommentRegex().Replace(pr.Body ?? "", "");
-
-        var match = ChangelogHeaderRegex().Match(body);
-        if (!match.Success)
+        if (string.IsNullOrWhiteSpace(pr.Body))
             return [];
 
-        // GitHub returns "author: null" for pull requests whose author account was deleted,
-        // which deserializes User to null; fall back to a placeholder in that case.
-        var author = match.Groups[1].Success ? match.Groups[1].Value.Trim() : pr.Author?.Login ?? "Unknown";
-        var changelogBody = body.Substring(match.Index + match.Length);
+        var supportedCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Constants.MainCategory };
+        supportedCategories.UnionWith(extraCategories);
 
-        var currentCategory = Constants.MainCategory;
-        var entries = new List<(string Category, ChangeDescription ChangeDone)>();
+        // clean up comments section
+        var body = _options.Comment.Replace(pr.Body, string.Empty);
 
-        var reader = new StringReader(changelogBody);
-        while (reader.ReadLine() is { } line)
+
+        var parsedEntries = ParseBlocks(body, supportedCategories);
+
+        return parsedEntries.GroupBy(e => e.Category)
+                            .ToDictionary(
+                                x => x.Key,
+                                x => new ChangelogEntry
+                                {
+                                    Number = pr.Number,
+                                    Url = pr.Url,
+                                    Author = x.Select(entry => entry.Author)
+                                              .FirstOrDefault(author => !string.IsNullOrWhiteSpace(author))
+                                             ?? pr.Author?.Login
+                                             ?? "Unknown",
+                                    Changes = x.Select(entry => entry.Change)
+                                               .ToList(),
+                                    Time = (pr.MergedAt ?? DateTimeOffset.Now).ToString("O")
+                                }
+                            );
+    }
+
+    private IEnumerable<ParsedEntry> ParseBlocks(
+        string body,
+        HashSet<string> supportedCategories
+    )
+    {
+        // extract blocks
+        var blocks = _options.Block.Matches(body);
+        // parse entries inside
+        var parsedEntries = blocks.SelectMany(block => ParseBlock(supportedCategories, block));
+        foreach (var entry in parsedEntries)
         {
-            var categoryMatch = ChangelogCategoryRegex().Match(line);
-            if (categoryMatch.Success)
-            {
-                var categoryName = categoryMatch.Groups[1].Value;
-                var correctedName = categoryName.ToUpperInvariant() switch
-                {
-                    "ADMIN" => "Admin",
-                    "MAPS" => "Maps",
-                    "RULES" => "Rules",
-                    _ => Constants.MainCategory,
-                };
+            yield return entry;
+        }
+    }
 
-                if (allCategories.TryGetValue(correctedName, out var matchedCategory))
+    private IEnumerable<ParsedEntry> ParseBlock(
+        HashSet<string> supportedCategories,
+        Match block
+    )
+    {
+        // try extract explicit author, if any
+        var author = block.Groups.TryGetValue("author", out var authorGroups) && authorGroups.Success
+            ? authorGroups.Value.Trim()
+            : null;
+
+        if (!block.Groups.TryGetValue("changes", out var changesGroup) || !changesGroup.Success)
+            throw new InvalidOperationException("Regex returned Success but named group 'changes' was not found inside! Regex is invalid.");
+
+        var changes = changesGroup.Value;
+        var currentCategory = Constants.MainCategory;
+        foreach (Match match in _options.Entry.Matches(changes))
+        {
+            if (match.Groups.TryGetValue("category", out var categoryTextGroup) && categoryTextGroup.Success)
+            {
+                // if category is supported -> use it instead of default
+                var equalValue = categoryTextGroup.Value.Trim();
+                if (supportedCategories.TryGetValue(equalValue, out var matchedCategory))
                     currentCategory = matchedCategory;
 
                 continue;
             }
 
-            var entryMatch = ChangelogEntryRegex().Match(line);
-            if (!entryMatch.Success)
-                continue;
-
-            ChangeType type = entryMatch.Groups[1].Value.ToLowerInvariant() switch
+            var changeType = match.Groups["type"].Value.Trim();
+            foreach (Capture messageCapture in match.Groups["message"].Captures)
             {
-                "add" => ChangeType.Add,
-                "remove" => ChangeType.Remove,
-                "fix" or "bugfix" or "bug" => ChangeType.Fix,
-                "tweak" => ChangeType.Tweak,
-                _ => ChangeType.Unknown,
-            };
+                // no message - nothing to do
+                var message = messageCapture.Value.Trim();
+                if (message.Length == 0)
+                    continue;
 
-            var message = entryMatch.Groups[2].Value.Trim();
+                // change type is not supported
+                if (!_options.AcceptedChangeTypes.Contains(changeType))
+                    continue;
 
-            entries.Add((currentCategory, new ChangeDescription(type, message)));
+                yield return new ParsedEntry(
+                    currentCategory,
+                    author,
+                    new ChangeDescription(NormalizeChangeType(changeType), message)
+                );
+            }
         }
-
-        return entries
-            .GroupBy(e => e.Category)
-            .ToDictionary(
-                x => x.Key, 
-                x => new ChangelogEntry
-                {
-                    Number = pr.Number,
-                    Url = pr.Url,
-                    Author = author,
-                    Changes = x.Select(c => c.ChangeDone)
-                        .ToList(),
-                    Time = (pr.MergedAt ?? DateTimeOffset.Now).ToString("O")
-                }
-            );
     }
+
+    private static string NormalizeChangeType(string? changeType)
+    {
+        if (string.IsNullOrEmpty(changeType))
+            return string.Empty;
+
+        if (char.IsUpper(changeType[0]))
+            return changeType;
+
+        return char.ToUpperInvariant(changeType[0]) + changeType[1..];
+    }
+
+    private sealed record ParsedEntry(string Category, string? Author, ChangeDescription Change);
+
 }

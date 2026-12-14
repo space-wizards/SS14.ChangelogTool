@@ -5,7 +5,7 @@ namespace SS14.ChangelogTool.Models;
 
 public sealed record ChangeDescription
 {
-    public ChangeDescription(ChangeType type, string message)
+    public ChangeDescription(string type, string message)
     {
         Type = type;
         Message = message;
@@ -17,5 +17,5 @@ public sealed record ChangeDescription
 
     [YamlMember(Alias = "message", ScalarStyle = ScalarStyle.Plain)] public string Message { get; set; }
 
-    [YamlMember(Alias = "type")] public ChangeType Type { get; set; }
+    [YamlMember(Alias = "type")] public string Type { get; set; }
 }
