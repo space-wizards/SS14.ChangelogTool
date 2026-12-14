@@ -28,8 +28,12 @@ public static class Registry
         services.AddOptions<ChangelogToolOptions>()
             .Bind(configuration)
             .ValidateOnStart();
-
         services.AddSingleton<IValidateOptions<ChangelogToolOptions>, ChangelogToolOptionsValidator>();
+
+        services.AddOptions<PullRequestParsingOptions>()
+                .Bind(configuration)
+                .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PullRequestParsingOptions>, PullRequestParsingOptionsValidator>();
 
         services.AddLogging(builder =>
         {
@@ -41,6 +45,7 @@ public static class Registry
             builder.SetMinimumLevel(LogLevel.Information);
         });
         services.AddSingleton<IChangelogFileManager, ChangelogFileManager>();
+        services.AddSingleton<ReleaseNotesUpdater>();
         services.AddSingleton<IPullRequestParserService, ChangelogParserService>();
         services.AddSingleton<IGitHubPullRequestService, GitHubPullRequestService>();
         services.AddSingleton<ILocalGitRepository, LocalGitRepository>();
@@ -80,6 +85,7 @@ public static class Registry
         services.AddSingleton<Command, UpdateCommand>();
         services.AddSingleton<Command, DumpDiffCommand>();
         services.AddSingleton<Command, SendWebhookCommand>();
+        services.AddSingleton<Command, UpdateRollingReleaseNotesCommand>();
 
         services.AddSingleton<RootCommand>(sp =>
         {

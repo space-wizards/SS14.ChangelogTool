@@ -21,8 +21,20 @@ DISCORD_WEBHOOK=<discord webhook url>
 DISCORD_WEBHOOK_CHARACTER_LIMIT=2000
 # maximum number of changelog entries to keep per file; oldest entries are pruned first
 MAX_CHANGELOG_ENTRIES=500
+# Optional pull request parser overrides (.NET regular expressions).
+# Blank or omitted values use the built-in :cl: parser.
+# Block regex requires the named group 'changes'. The 'author' group is optional.
+PULL_REQUEST_CHANGELOG_BLOCK_REGEX=
+# Entry regex requires the named groups 'type' and 'message'. 'category' is optional.
+PULL_REQUEST_CHANGELOG_ENTRY_REGEX=
+# Regex for comments/useless blocks that should be removed from PR bodies before parsing.
+PULL_REQUEST_COMMENT_REGEX=
+# Comma-separated change types accepted by the parser.
+ACCEPTED_CHANGE_TYPES=Add,Remove,Fix,Tweak
 # maximum number of pull requests to fetch in a single GraphQL request
 MAX_PULL_REQUEST_ENTRIES_IN_GRAPHQL_REQUEST=50
+# maximum number of commits to fetch in a single GraphQL request
+MAX_COMMIT_ENTRIES_IN_GRAPHQL_REQUEST=50
 # maximum retries number for gh api calls when they fail or requests have to consecutively waiting due to rate-limiting
 MAX_RETRIES_FOR_GIT_HUB_API=12
 # maximum wait time between attempts for gh api calls when call fails; uses exponential backoff retries, starts with Min_WAIT_FOR_GIT_HUB_API_SECONDS
@@ -31,6 +43,14 @@ MAX_WAIT_FOR_GIT_HUB_API_SECONDS=32
 MIN_WAIT_FOR_GIT_HUB_API_SECONDS=2
 # If set to true - when doing update, will check each commit and only add changelog from commits that were added in current GitHub repository (set by REPO config value), and discard others.
 IS_PROCESS_ONLY_FROM_CURRENT_REPO_ENABLED = true
+```
+
+For the `## Release Notes` PR-template format, override the parser patterns and accepted change types:
+
+```text
+PULL_REQUEST_CHANGELOG_BLOCK_REGEX=^\s{0,3}##\s+Release Notes\s*\r?\n(?<changes>.*?)(?=^##\s|^#\s|\z)
+PULL_REQUEST_CHANGELOG_ENTRY_REGEX=^\s*[-*]?\s*(?<type>[^:\r\n]+):[ \t]*(?:(?=[^\r\n])(?<message>.*?)(?=^\s*[-*]?\s*[^:\r\n]+\s*:|^\s*#{1,6}\s|\z)|\r?\n(?:[-*][ \t]+(?<message>[^\r\n]+)\r?\n?)+)
+ACCEPTED_CHANGE_TYPES=New feature,Bugfix,Breaking Change,Other,Internal
 ```
 
 Recommended minimal local setup configuration
@@ -73,6 +93,31 @@ Recommended minimal local setup configuration
   ss14-changelog -- dump-diff -s <ref-sha> -c diff.md
   ss14-changelog -- dump-diff -s <ref-sha> -c diff.md --except-category Admin
   ```
+
+- Update release notes file
+
+  Collects changelog entries since a SHA. Writes them as new block with provided version, immediately after the embedded `<!--START TEMPLATE` / `END TEMPLATE-->` block in the release notes file. The template and existing versions are preserved.
+
+  Section-based PR descriptions can contain inline entries:
+  ```markdown
+  ## Release Notes
+  New feature: Added `WordWrap`
+  Please use following tool to do migration:
+  here goes some powershell
+   
+  Bugfix: 
+  - Fixed replay writing.
+  - also fixed second problem
+  ```
+
+  The captured `type` text is used as the release-note section heading, with its first letter capitalized. IMPORTANT! If you going to parse custom change types - include every label you use in `ACCEPTED_CHANGE_TYPES`.
+
+  Example:
+  ```powershell
+  ss14-changelog -- update-release-notes -s <ref-sha> -r RELEASE-NOTES.md --version 298.0.0
+  ```
+
+  New versions are inserted after `END TEMPLATE-->`, keeping newer versions above older ones. If a section for the requested version already exists, the command fails unless `--overwrite` (`-o`) is passed. With `--overwrite`, only that version's section is replaced. An empty diff leaves the file unchanged.
 
 - Send webhook
 

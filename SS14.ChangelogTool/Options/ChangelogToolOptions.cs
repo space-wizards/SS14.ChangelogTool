@@ -108,4 +108,5 @@ public sealed class ChangelogToolOptions
     /// </remarks>
     [ConfigurationKeyName("IS_PROCESS_ONLY_FROM_CURRENT_REPO_ENABLED")]
     public bool IsProcessOnlyFromCurrentRepoEnabled { get; set; } = true;
+
 }

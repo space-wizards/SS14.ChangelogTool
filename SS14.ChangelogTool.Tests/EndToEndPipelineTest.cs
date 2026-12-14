@@ -1,4 +1,3 @@
-using LibGit2Sharp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -643,6 +642,250 @@ public class EndToEndPipelineTest(ITestOutputHelper outputHelper) : IDisposable
         Assert.Contains("Lizards can laugh again!", updatedContent);
         Assert.Contains("/pull/42696", updatedContent);
         Assert.Contains("Cyborgs can now pry unpowered doors without the need for a crowbar", updatedContent);
+    }
+
+    #endregion
+
+    #region ReleaseNotesCommands
+
+    [Fact]
+    public void UpdateRollingReleaseNotesCommand_NewVersion_PublishesReleaseNotesAfterTemplate()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.RegisterDependencies();
+        OverrideOptions(services);
+
+        services.RemoveAll<IGitHubPullRequestService>();
+        var ghService = Substitute.For<IGitHubPullRequestService>();
+        ghService.GetDiff("deadbeef").Returns(new GitHubDiff(
+            [
+                new GitHubPullRequest(
+                    true,
+                    """
+                    :cl:
+                    - fix: Fixed the command pipeline.
+                    """,
+                    new GitHubUser("TestUser"),
+                    new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                    new GitHubPullRequestBase("master"),
+                    123,
+                    "https://example.com/pull/123"
+                )
+            ],
+            []
+        ));
+        services.AddSingleton(ghService);
+
+        var directory = CopyExistingChangelogs();
+        var path = Path.Combine(directory, "RELEASE-NOTES.md");
+        File.WriteAllText(path, """
+                                <!--START TEMPLATE
+                                ## Master
+
+                                ### Bugfixes
+
+                                *None yet*
+
+                                END TEMPLATE-->
+
+                                ## Master
+
+                                ### Bugfixes
+
+                                *None yet*
+                                """);
+        using var provider = services.BuildServiceProvider();
+        var command = provider.GetRequiredService<RootCommand>();
+        var updateArguments =
+            $"update-release-notes --sha deadbeef --release-notes-path \"{path}\" --version 2.0.0";
+
+        // Act
+        var result = command.Parse(updateArguments).Invoke(_invocationConfiguration);
+        var afterUpdate = File.ReadAllText(path);
+
+        // Assert
+        Assert.Equal(0, result);
+        Assert.Contains("## 2.0.0", afterUpdate);
+        Assert.Contains("* Fixed the command pipeline.", afterUpdate);
+        Assert.True(
+            afterUpdate.IndexOf("END TEMPLATE-->", StringComparison.Ordinal)
+            < afterUpdate.IndexOf("## 2.0.0", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
+    public void UpdateRollingReleaseNotesCommand_ExistingVersionWithOverwrite_ReplacesOnlyThatVersion()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.RegisterDependencies();
+        OverrideOptions(services);
+
+        services.RemoveAll<IGitHubPullRequestService>();
+        var ghService = Substitute.For<IGitHubPullRequestService>();
+        ghService.GetDiff("deadbeef").Returns(new GitHubDiff(
+            [
+                new GitHubPullRequest(
+                    true,
+                    """
+                    :cl:
+                    - fix: Replaced the archived release notes.
+                    """,
+                    new GitHubUser("TestUser"),
+                    new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero),
+                    new GitHubPullRequestBase("master"),
+                    123,
+                    "https://example.com/pull/123"
+                )
+            ],
+            []
+        ));
+        services.AddSingleton(ghService);
+
+        var directory = CopyExistingChangelogs();
+        var path = Path.Combine(directory, "RELEASE-NOTES.md");
+        File.WriteAllText(path, """
+                                <!--START TEMPLATE
+                                ## Master
+
+                                ### Bugfixes
+
+                                *None yet*
+
+                                END TEMPLATE-->
+
+                                ## 2.0.0
+
+                                ### Bugfixes
+
+                                * Old archived note.
+
+                                ## 1.0.0
+
+                                ### Bugfixes
+
+                                * Preserved archived note.
+                                """);
+        using var provider = services.BuildServiceProvider();
+        var command = provider.GetRequiredService<RootCommand>();
+        var updateArguments =
+            $"update-release-notes --sha deadbeef --release-notes-path \"{path}\" --version 2.0.0 --overwrite";
+
+        // Act
+        var result = command.Parse(updateArguments).Invoke(_invocationConfiguration);
+        var afterUpdate = File.ReadAllText(path);
+
+        // Assert
+        Assert.Equal(0, result);
+        Assert.Contains("## 2.0.0", afterUpdate);
+        Assert.Contains("* Replaced the archived release notes.", afterUpdate);
+        Assert.DoesNotContain("Old archived note.", afterUpdate);
+        Assert.Contains("## 1.0.0", afterUpdate);
+        Assert.Contains("* Preserved archived note.", afterUpdate);
+        Assert.True(
+            afterUpdate.IndexOf("## 2.0.0", StringComparison.Ordinal)
+            < afterUpdate.IndexOf("## 1.0.0", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
+    public void UpdateRollingReleaseNotesCommand_EmptyDiff_LeavesReleaseNotesUnchanged()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.RegisterDependencies();
+        OverrideOptions(services);
+
+        services.RemoveAll<IGitHubPullRequestService>();
+        var ghService = Substitute.For<IGitHubPullRequestService>();
+        ghService.GetDiff("deadbeef").Returns(new GitHubDiff([], []));
+        services.AddSingleton(ghService);
+
+        var directory = CopyExistingChangelogs();
+        var path = Path.Combine(directory, "RELEASE-NOTES.md");
+        File.WriteAllText(path, """
+                                <!--START TEMPLATE
+                                ## Master
+
+                                ### Bugfixes
+
+                                *None yet*
+
+                                END TEMPLATE-->
+
+                                ## Master
+
+                                ### Bugfixes
+
+                                *None yet*
+                                """);
+        using var provider = services.BuildServiceProvider();
+        var command = provider.GetRequiredService<RootCommand>();
+        var original = File.ReadAllText(path);
+        var updateArguments =
+            $"update-release-notes --sha deadbeef --release-notes-path \"{path}\" --version 2.0.0";
+
+        // Act
+        var result = command.Parse(updateArguments).Invoke(_invocationConfiguration);
+        var afterUpdate = File.ReadAllText(path);
+
+        // Assert
+        Assert.Equal(0, result);
+        Assert.Equal(original, afterUpdate);
+    }
+
+    [Fact]
+    public void UpdateRollingReleaseNotesCommand_InvalidVersion_ReturnsParseError()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.RegisterDependencies();
+        OverrideOptions(services);
+        using var provider = services.BuildServiceProvider();
+        var command = provider.GetRequiredService<RootCommand>();
+        var arguments =
+            "update-release-notes --sha deadbeef --release-notes-path notes.md --version invalid";
+
+        // Act
+        var parseResult = command.Parse(arguments);
+
+        // Assert
+        Assert.NotEmpty(parseResult.Errors);
+        Assert.Contains(
+            parseResult.Errors,
+            error => error.Message.Contains(
+                "Version must use the format x.y.z",
+                StringComparison.Ordinal
+            )
+        );
+    }
+
+    [Fact]
+    public void UpdateRollingReleaseNotesCommand_MissingFile_ReturnsParseError()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.RegisterDependencies();
+        OverrideOptions(services);
+        using var provider = services.BuildServiceProvider();
+        var command = provider.GetRequiredService<RootCommand>();
+        var missingPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.md");
+        var arguments =
+            $"update-release-notes --sha deadbeef --release-notes-path \"{missingPath}\" --version 2.0.0";
+
+        // Act
+        var parseResult = command.Parse(arguments);
+
+        // Assert
+        Assert.NotEmpty(parseResult.Errors);
+        Assert.Contains(
+            parseResult.Errors,
+            error => error.Message.Contains(
+                "Release notes file does not exist",
+                StringComparison.Ordinal
+            )
+        );
     }
 
     #endregion

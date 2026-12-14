@@ -8,8 +8,11 @@ using YamlDotNet.Serialization;
 namespace SS14.ChangelogTool.Services;
 
 /// <inheritdoc/>
-public class ChangelogFileManager(ILocalGitRepository repository, IOptions<ChangelogToolOptions> options, ILogger<ChangelogFileManager> logger)
-    : IChangelogFileManager
+public class ChangelogFileManager(
+    ILocalGitRepository repository,
+    IOptions<ChangelogToolOptions> options,
+    ILogger<ChangelogFileManager> logger
+) : IChangelogFileManager
 {
     private readonly ChangelogToolOptions _options = options.Value;
     private readonly int _maxChangelogEntries = options.Value.MaxChangelogEntries;
@@ -17,12 +20,12 @@ public class ChangelogFileManager(ILocalGitRepository repository, IOptions<Chang
     /// <summary>
     /// Emojis associated with a change type
     /// </summary>
-    private static readonly Dictionary<ChangeType, string> Emojis = new()
+    private static readonly Dictionary<string, string> Emojis = new(StringComparer.OrdinalIgnoreCase)
     {
-        { ChangeType.Add, "🆕" },
-        { ChangeType.Fix, "🐛" },
-        { ChangeType.Remove, "❌" },
-        { ChangeType.Tweak, "⚒️" },
+        { "Add", "🆕" },
+        { "Fix", "🐛" },
+        { "Remove", "❌" },
+        { "Tweak", "⚒️" },
     };
 
     /// <inheritdoc/>

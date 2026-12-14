@@ -28,6 +28,7 @@ public sealed class ChangelogToolOptionsValidator : IValidateOptions<ChangelogTo
             }
         }
 
+
         return failures.Count == 0
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(failures);
